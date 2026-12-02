@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>Acompanhar pedido — TITANS STUDIO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/assets/store-auth.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#080808;--panel:#111114;--line:#30282b;--red:#e52330;--muted:#aaa;--sans:Manrope,sans-serif;--display:'Barlow Condensed',sans-serif}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,#59101944,transparent 36%),var(--bg);color:#f5f5f6;font:14px var(--sans)}
+    .wrap{width:min(900px,calc(100% - 32px));margin:auto}.top{height:74px;border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between}.brand{color:#fff;text-decoration:none;font:900 25px var(--display);letter-spacing:.07em}.brand span{color:var(--red)}.top a:last-child{color:#ddd;text-decoration:none;font-size:12px}
+    main{padding:45px 0 58px}.eyebrow{color:#ff777e;font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}.title{font:900 clamp(42px,7vw,62px)/.93 var(--display);text-transform:uppercase;margin:12px 0}.intro{color:#aaa;line-height:1.7;margin:0 0 24px}.card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#151315,#0d0d0f);padding:clamp(20px,4vw,32px);box-shadow:0 22px 65px #0007}.codebox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#09090a;border:1px solid #3c3033;border-radius:9px;padding:14px 16px;margin:18px 0}.codebox small{display:block;color:#999;font-size:10px;margin-bottom:5px}.code{font:800 21px var(--display);letter-spacing:.12em;color:#fff;overflow-wrap:anywhere}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:linear-gradient(110deg,#f12b35,#c90d1a);color:#fff;padding:13px 17px;font:800 11px var(--sans);text-decoration:none;cursor:pointer}.btn.secondary{background:#19191b;border:1px solid #40383d}.btn:disabled{opacity:.55;cursor:wait}.status{display:inline-block;border-radius:99px;padding:7px 12px;background:#252525;color:#fff;font-size:10px;font-weight:900}.status.paid,.status.fulfilled{background:#15321f;color:#b9f1c8}.status.pending{background:#392b12;color:#ffdf9c}.status.cancelled,.status.refunded,.status.partially_refunded{background:#39191d;color:#ffb6bb}.message{padding:14px 16px;border:1px solid #403337;background:#1b1113;border-radius:9px;line-height:1.7;color:#eee;margin:16px 0}.message.success{border-color:#305c3f;background:#101c14}.message.warn{border-color:#695024;background:#211b10}.message.error{border-color:#78323a;background:#211114}.items{display:grid;gap:9px;margin:18px 0}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 13px;border:1px solid #ffffff12;border-radius:8px;background:#ffffff05}.item span{color:#ddd}.item strong{white-space:nowrap}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.muted{color:#999;font-size:11px;line-height:1.7}.hidden{display:none!important}footer{text-align:center;color:#777;font-size:10px;padding:0 0 30px}
+    @media(max-width:560px){.top{height:64px}.brand{font-size:22px}main{padding-top:28px}.codebox{align-items:flex-start;flex-direction:column}.codebox .btn{width:100%}.actions .btn{width:100%}.item{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header class="top wrap"><a class="brand" href="/">TITANS <span>STUDIO</span></a><a href="/">← Voltar à loja</a></header>
+  <main class="wrap">
+    <div class="eyebrow">Área do cliente · Pedido digital</div>
+    <h1 class="title">Acompanhar pedido</h1>
+    <p class="intro">Guarde o código abaixo. Você pode voltar a esta página para conferir o pagamento e acessar os downloads quando forem liberados.</p>
+    <section class="card">
+      <div id="loading" class="message">Carregando informações do pedido…</div>
+      <div id="error" class="message error hidden" role="alert"></div>
+      <div class="eyebrow">Código do pedido</div>
+      <div class="codebox"><div><small>Use este código para consultar sua compra</small><div class="code" id="orderCode"></div></div><button class="btn secondary" id="copyCode" type="button">COPIAR CÓDIGO</button></div>
+      <div id="login" class="message warn hidden">Para proteger sua compra, entre na mesma conta usada durante o pagamento. Depois disso, você verá o status e os downloads.</div>
+      <div id="orderView" class="hidden">
+        <div><span class="status" id="orderStatus">Verificando…</span></div>
+        <div id="statusMessage" class="message" role="status"></div>
+        <div class="items" id="orderItems"></div>
+        <p class="muted" id="orderMeta"></p>
+        <div id="downloadActions"></div>
+        <div class="actions"><button class="btn secondary" id="refresh" type="button">ATUALIZAR STATUS</button><a class="btn" href="/conta.html">MINHA CONTA · HISTÓRICO DE PEDIDOS</a></div>
+        <p class="muted" id="emailMessage" style="margin-top:16px"></p>
+      </div>
+      <div id="invalidCode" class="message error hidden">O código do pedido não está na URL ou está inválido. Volte à loja e use a opção “Acompanhar pedido”.</div>
+    </section>
+  </main>
+  <footer class="wrap">TITANS STUDIO · ACOMPANHAMENTO SEGURO</footer>
+<script>
+(async function(){
+  const $=id=>document.getElementById(id);
+  const params=new URLSearchParams(location.search);
+  const code=(params.get('codigo')||'').trim().toUpperCase();
+  const codePattern=/^TS-[A-F0-9]{12}$/;
+  const formatMoney=value=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const labels={pending:'Aguardando pagamento',paid:'Pagamento confirmado',fulfilled:'Entregue',cancelled:'Cancelado',refunded:'Reembolsado',partially_refunded:'Reembolso parcial'};
+  const setError=message=>{$('loading').classList.add('hidden');$('error').textContent=message;$('error').classList.remove('hidden')};
+  if(!codePattern.test(code)){$('loading').classList.add('hidden');$('invalidCode').classList.remove('hidden');return}
+  $('orderCode').textContent=code;
+  $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('copyCode').textContent='CÓDIGO COPIADO ✓'}catch{$('copyCode').textContent=code}};
+  try{
+    const auth=await window.TitansAuth.ready;
+    if(!auth.configured)throw new Error('A conexão da conta ainda não está configurada.');
+    const {data:{session}}=await auth.client.auth.getSession();
+    $('loading').classList.add('hidden');
+    if(!session){$('login').classList.remove('hidden');const link=document.createElement('a');link.className='btn';link.href='/conta.html?pedido='+encodeURIComponent(code)+'&pagamento=retorno';link.textContent='ENTRAR NA MINHA CONTA';$('login').append(document.createElement('br'),document.createElement('br'),link);return}
+    $('orderView').classList.remove('hidden');
+    async function load(){
+      $('refresh').disabled=true;$('refresh').textContent='CONSULTANDO…';
+      try{
+        const response=await fetch('/api/order-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({orderCode:code})});
+        const data=await response.json();
+        if(!response.ok||!data.ok)throw new Error(data.error||'Não foi possível consultar o pedido.');
+        const order=data.order,status=order.status;
+        $('orderStatus').textContent=labels[status]||status;
+        $('orderStatus').className='status '+status;
+        if(status==='paid'||status==='fulfilled'){$('statusMessage').className='message success';$('statusMessage').textContent='Pagamento confirmado! Seu pedido está liberado. Use os botões abaixo para baixar os arquivos.'}
+        else if(status==='pending'){$('statusMessage').className='message warn';$('statusMessage').textContent='Seu pedido foi registrado, mas o pagamento ainda não foi confirmado pelo Mercado Pago. Guarde o código e atualize esta página mais tarde. Não faça uma nova compra enquanto este pedido estiver pendente.'}
+        else {$('statusMessage').className='message';$('statusMessage').textContent='Situação atual do pedido: '+(labels[status]||status)+'. Entre em contato com o suporte se precisar de ajuda.'}
+        $('orderMeta').textContent='Criado em '+new Date(order.createdAt).toLocaleString('pt-BR')+' · Total: '+formatMoney(order.totalBrl)+' · Framework: '+(order.framework||'Não informado');
+        const root=$('orderItems');root.replaceChildren();(data.items||[]).forEach(item=>{const row=document.createElement('div');row.className='item';const name=document.createElement('span');name.textContent=Number(item.quantity)+'× '+item.product_name;const amount=document.createElement('strong');amount.textContent=formatMoney(Number(item.unit_price_brl)*Number(item.quantity));row.append(name,amount);root.append(row)});
+        const downloads=$('downloadActions');downloads.replaceChildren();
+        if(['paid','fulfilled'].includes(status)){
+          for(const item of data.items||[]){if(!item.product_id)continue;const button=document.createElement('button');button.type='button';button.className='btn';button.style.margin='8px 8px 0 0';button.textContent='BAIXAR '+item.product_name;button.onclick=async()=>{button.disabled=true;button.textContent='PREPARANDO DOWNLOAD…';try{const result=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({orderCode:code,productId:item.product_id})});const payload=await result.json();if(!result.ok||!payload.downloadUrl)throw new Error(payload.error||'Não foi possível preparar o download.');location.assign(payload.downloadUrl)}catch(error){button.disabled=false;button.textContent='BAIXAR '+item.product_name;$('statusMessage').textContent=error.message;$('statusMessage').className='message error'}};downloads.append(button)}
+        }
+        if(data.emailStatus==='sent')$('emailMessage').textContent='Também enviamos um e-mail de confirmação com o link seguro para acessar seus downloads.';
+        else if(data.emailStatus==='not_configured')$('emailMessage').textContent='O acesso aos arquivos já pode ser feito por esta página e pela sua conta. O envio automático de e-mails será ativado quando o remetente da loja for configurado.';
+        else if(data.emailStatus==='retry_pending')$('emailMessage').textContent='O pedido está confirmado. O e-mail automático ainda não foi enviado; seus downloads continuam disponíveis nesta página e na sua conta.';
+        else $('emailMessage').textContent='O e-mail de confirmação será enviado assim que a configuração de mensagens estiver ativa.';
+      }catch(error){$('statusMessage').className='message error';$('statusMessage').textContent=error.message}
+      finally{$('refresh').disabled=false;$('refresh').textContent='ATUALIZAR STATUS'}
+    }
+    $('refresh').onclick=load;await load();
+  }catch(error){setError(error.message||'Não foi possível abrir o acompanhamento do pedido.');}
+})();
+</script>
+</body>
+</html>

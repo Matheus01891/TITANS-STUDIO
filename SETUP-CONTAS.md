@@ -59,13 +59,13 @@ Depois de mudar o esquema, verifique em Database → Tables/API se `product_rele
 
 **Não envie o script real para o repositório GitHub.** O repositório atual é público. O painel guarda o arquivo final no Storage privado; as opções de download para compradores só podem ser liberadas por uma função de servidor após confirmar o pagamento.
 
-## O que já funciona e o que falta para vender de verdade
+## Estado atual da loja e integração de pagamento
 
 - Com Supabase configurado: login e área de conta; o checkout pede login quando alguém tenta continuar; depois do login, o carrinho é retomado. Administradores autorizados cadastram produtos e arquivos privados, e produtos publicados aparecem no catálogo.
 - O histórico de pedidos lê pedidos associados à conta. `/api/download` prepara um link assinado de 2 minutos somente se a sessão autenticada for dona de um pedido pago e o item estiver naquele pedido. A tabela só deve ser preenchida pelo servidor depois de confirmar o pagamento.
-- Checkout, acompanhamento, compra simulada e a mensagem atual de prévia continuam em modo demonstrativo. **Nenhum pagamento real ou entrega pós-pagamento é ativado por este setup.** Para isso, falta escolher e conectar um provedor (por exemplo, Mercado Pago para Pix/cartão), criar webhook com validação de assinatura e registrar pedido/itens usando uma função de servidor. Depois, essa mesma função libera uma URL assinada temporária do bucket privado ao comprador autenticado.
+- O projeto agora inclui Checkout Pro pela API de Orders, com as rotas `/api/payment-create`, `/api/mercadopago-webhook`, `/api/coupon-validate` e `/api/payment-resume`. O pagamento só é aprovado após webhook assinado e conferência da Order no Mercado Pago. **A integração ainda não está operacional até executar a migração SQL, configurar `MERCADOPAGO_WEBHOOK_SECRET` no Preview e concluir os testes descritos em `MERCADO-PAGO-TESTE.md`.**
 - O sistema de prévia Discord existente mantém as variáveis e endpoints atuais; a mensagem DM foi redesenhada com resumo do pedido e botão de acesso individual.
 
 ## Teste seguro antes de publicar
 
-Use primeiro um arquivo de teste sem código comercial e um produto com preço de teste. Confirme: login por e-mail, login por Discord, retomada do carrinho, upload no painel, produto publicado no catálogo, produto como rascunho oculto, retirada do ar e exclusão. Faça login com uma segunda conta para confirmar que ela não acessa `/admin.html` nem lê os arquivos privados. Não anuncie “compra aprovada” ou “entrega automática” até conectar e testar o webhook de pagamento.
+Use primeiro um arquivo de teste sem código comercial e um produto com preço de teste. Confirme: login por e-mail/Discord, cadastro e publicação do produto, página individual, compatibilidade, requisitos, galeria, cupom, checkout, criação do pedido, webhook autenticado, aprovação, histórico e download. Também teste pagamento pendente/cancelado e acesso com uma segunda conta. Não habilite produção até todos esses testes passarem. Consulte `MERCADO-PAGO-TESTE.md` para a sequência detalhada.

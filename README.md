@@ -1,8 +1,14 @@
-# Titans Studio — loja e prévia demonstrativa
+# TITANS STUDIO — loja digital e plataforma de entrega
+
+> **Estado desta versão:** interface ampliada, páginas de produto, conta do cliente, painel administrativo, cupons e integração de pagamento preparada com Mercado Pago Checkout Pro (API de Orders) em ambiente de teste. **Ainda não está pronta para receber pagamentos reais**: a migração do Supabase e o webhook de teste precisam ser configurados e validados.
 
 ## Arquivos do projeto
 
-- `index.html`: loja, carrinho e formulário de solicitação da prévia.
+- `index.html`: loja principal, catálogo, busca/filtros, carrinho e links para detalhes dos produtos.
+- `produto.html`: página individual com descrição completa, funcionalidades, requisitos, compatibilidade, imagens e histórico de versões.
+- `checkout.html`: resumo do pedido, quantidades, cupom validado no servidor, framework e redirecionamento ao Checkout Pro.
+- `conta.html`: autenticação, histórico de pedidos, retorno de pagamento, retomada de checkout pendente e downloads protegidos.
+- `admin.html`: gestão de produtos/arquivos/versões, imagens e conteúdo das páginas, cupons, equipe, auditoria e indicadores de vendas.
 - `preview.html`: página de demonstração protegida por login do Discord e marca d'água por pedido.
 - `api/preview.js`: gera o código individual de uso único e envia o link por DM.
 - `api/support.js`: atende o widget com IA pelo servidor e revela o contato humano configurado quando necessário. A chave do modelo fica somente nas variáveis da Vercel.
@@ -59,55 +65,51 @@ Depois de alterar as variáveis, faça um novo deploy da Vercel. Nunca coloque w
 - Sites não conseguem bloquear nem detectar de forma confiável capturas de tela feitas pelo sistema operacional, gravação externa ou outro dispositivo. A marca d'água ajuda a identificar de qual pedido veio uma imagem compartilhada.
 - A API precisa das duas variáveis do Upstash. Sem elas, a loja não libera links desprotegidos.
 
-## Moeda, idioma e acompanhamento (modo de teste)
+## Loja, produtos, conta e pagamentos
 
-- O país inicial é estimado pelo idioma/fuso horário do navegador e pode ser alterado no seletor do cabeçalho.
-- A loja oferece Português (Brasil), Português (Portugal) e Inglês; país selecionado sugere idioma e moeda, que também podem ser alterados manualmente.
-- Os preços do catálogo são baseados em BRL e outras moedas usam cotações diárias de referência do Frankfurter. A taxa é apenas estimativa e não determina o valor final de uma cobrança.
-- O botão de simulação cria uma referência `TS-...`. A página de acompanhamento só consulta pedidos criados na simulação e guardados no mesmo navegador. Para pedidos reais, será preciso conectar pagamento, webhook e banco de dados.
+- `api/products.js` entrega apenas produtos publicados e inclui os campos usados nas páginas individuais e notas de versão.
+- `produto.html` mostra conteúdo cadastrado pela equipe. Compatibilidade, recursos, requisitos, licença, suporte, imagens e changelog devem ser preenchidos com informações verdadeiras no painel; campos vazios exibem avisos de conteúdo ainda não cadastrado.
+- `checkout.html` consulta novamente o catálogo publicado, recalcula os preços no servidor, valida cupons e exige login antes de criar um pedido.
+- `api/payment-create.js` cria pedido pendente e solicita uma Order ao Mercado Pago. O preço enviado pelo navegador não é confiado; produtos, valores e desconto são recalculados no servidor.
+- `api/mercadopago-webhook.js` valida a assinatura do webhook e consulta a Order diretamente no Mercado Pago antes de atualizar o pedido local. A página de retorno do checkout não é considerada prova de pagamento.
+- `conta.html` lista compras, descontos, framework escolhido, permite retomar checkout pendente e solicita downloads apenas para pedidos pagos/entregues.
+- `admin.html` permite gerir catálogo e conteúdo detalhado dos produtos, arquivos privados, versões, cupons, equipe, auditoria e indicadores com base nos 100 pedidos mais recentes carregados.
+- `MERCADO-PAGO-TESTE.md` contém o passo a passo para migração, webhook, variáveis e testes. Não ative produção antes de concluir todos os testes.
 
-## Observações
+Os arquivos comerciais devem permanecer no bucket privado `titans-deliveries`, nunca no repositório GitHub público. A URL de download é assinada pelo servidor e só é criada após autenticação, verificação de propriedade do pedido e status `paid` ou `fulfilled`.
 
-- O checkout e o acompanhamento de pedido continuam demonstrativos; nenhum pagamento é cobrado.
-- Os produtos e valores do catálogo ainda são exemplos.
-- A prévia visual temporária está identificada como demonstração; substitua-a pela demonstração real antes de vender o script como funcional.
+## Observações e conteúdo que ainda precisa ser preenchido
 
+- O projeto está preparado para testar o Checkout Pro, mas não deve receber pagamentos reais até que a migração do banco, o segredo do webhook e os testes ponta a ponta estejam concluídos.
+- O catálogo do Supabase precisa ser preenchido com os produtos, preços e arquivos reais. Cards que aparecem como demonstração na página inicial não são produtos cobrados pela API.
+- A equipe deve cadastrar imagens próprias, descrição completa, recursos, requisitos, compatibilidade, instalação, termos de licença, suporte e notas de versão no painel. Não anuncie uma função ou compatibilidade antes de confirmá-la no script real.
+- A prévia visual temporária de `preview.html` continua sendo uma demonstração e deve ser substituída por uma demonstração real antes de vender scripts como funcionais.
+- O seletor de moeda pode mostrar valores estimados de referência; o checkout e a cobrança são em BRL, calculados no servidor. A estimativa de câmbio não altera o valor cobrado.
+- O botão de suporte ainda depende das variáveis de API e do contato humano configurado; consulte a seção de suporte antes de divulgar atendimento automatizado.
 
-## Melhorias recentes
+## O que ainda precisa ser feito antes de vender
 
-- O cabeçalho inclui país/região, idioma e moeda; a escolha sugere as opções locais, com ajuste manual. A vitrine usa taxas diárias de referência e mantém o pagamento como demonstração.
-- A simulação de compra cria um código `TS-...` que pode ser consultado na área “Acompanhar pedido” no mesmo navegador. Não representa um pagamento nem uma entrega real.
-- A interface de compra e o assistente de suporte respondem em português do Brasil, português de Portugal ou inglês.
+1. Executar `supabase/migrations/20261202_store_improvements.sql` no SQL Editor do Supabase.
+2. Configurar no Preview da Vercel o Access Token de teste e, depois de publicar o Preview, o segredo de assinatura `MERCADOPAGO_WEBHOOK_SECRET` conforme `MERCADO-PAGO-TESTE.md`.
+3. Confirmar também as variáveis Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`) nos ambientes corretos da Vercel.
+4. Cadastrar produtos reais, preços, imagens, compatibilidade, requisitos, licenças, termos e arquivos no Storage privado.
+5. Testar ponta a ponta: criação de Order, webhook assinado, atualização de status, retorno, retomada de pagamento, cupom e download condicionado à confirmação.
+6. Só depois configurar credenciais e webhook de produção e revisar políticas comerciais, fiscais, de suporte, reembolso e privacidade.
 
-- A loja exibe a arte de formas de pagamento e explica que Pix/cartões são apenas os métodos planejados até conectar um provedor.
-- A sacola permanece salva no navegador do cliente.
-- No checkout há uma visualização da confirmação pós-pagamento, identificada como simulação. Ela não cobra, não marca pedido como pago e não envia produto.
-- O botão “Suporte Titans” oferece respostas guiadas locais para dúvidas comuns. É um assistente inicial por regras, não uma IA generativa, e não encaminha mensagens a um atendente. Uma IA real precisa de uma API de modelo e chave guardada em variável de ambiente; um contato humano exige o convite/link do Discord de suporte.
-- O modal, controles e widget de suporte foram ajustados para telas pequenas.
-
-## O que falta para vender e entregar de verdade
-
-1. Escolher e conectar um provedor de pagamento em modo sandbox.
-2. Criar uma rota de webhook no servidor e validar a assinatura enviada pelo provedor antes de aprovar pedidos. Nunca aprovar compra a partir de um botão no navegador.
-3. Guardar o pedido e enviar o arquivo real somente depois da confirmação do webhook, com proteção contra notificações repetidas.
-4. Substituir produtos, preços e prévia demonstrativos pelo material real.
+**Até completar essas etapas, mantenha as vendas reais desativadas.** O ambiente de teste não movimenta dinheiro real e o Access Token de teste não pode processar pagamentos reais.
 
 O repositório GitHub atual é público. Não envie arquivos `.lua`/`.zip` do script real para ele; publique apenas os dados e imagens do produto. Mantenha o arquivo de entrega em armazenamento privado e libere-o após confirmação real do pagamento.
 
-O teste visual pode ser feito adicionando um produto, abrindo a sacola, clicando em “Revisar pedido”, “Comprar agora”, selecionando um framework e confirmando os requisitos. Em “Ver como ficará após pagamento (simulação)”, a loja cria um código `TS-...` que pode ser consultado no mesmo navegador em “Acompanhar pedido”. O teste não cobra nem envia arquivo.
-
-
-## Recursos novos do catálogo
+## Recursos de catálogo e operação
 
 - Busca por nome/descrição, filtros de categoria e framework, ordenação por preço, favoritos locais e comparação de até três produtos.
-- Kit “Gestão de Facção” aplica desconto demonstrativo de 15% quando inclui Painel da Facção e Ranking de Farm.
-- Cupom de teste `TITANS10` aplica 10% na demonstração. O valor não é cobrado e não deve ser divulgado como promoção real.
-- Seletor BRL/EUR/USD usa taxas fixas ilustrativas. O seletor English traduz alguns controles principais; não é uma tradução completa do conteúdo.
-- Galeria, requisitos, compatibilidades, novidades e políticas são modelos para preencher com informações verdadeiras dos scripts. A galeria é construída com elementos de interface, não representa capturas de produtos prontos.
-- O formulário de checkout pede confirmação do framework/requisitos para demonstrar esse passo; ainda não existe integração de pagamento.
+- As páginas individuais usam `slug` e são acessadas pelos cards do catálogo. Conteúdo e mídia são editados no painel administrativo.
+- Cupons são cadastrados no painel e recalculados pela API no momento da compra. Cupons antigos de demonstração não representam promoção ativa.
+- A área do cliente permite consultar pedidos, descontos, framework escolhido, retomar um checkout que ainda está pendente e solicitar os downloads dos pedidos pagos/entregues.
+- O painel exibe os 100 pedidos mais recentes carregados, com indicadores de faturamento confirmado, pedidos confirmados, pendências e clientes distintos nesse conjunto; não é um relatório contábil de todo o histórico.
+- O checkout permite alterar quantidade e remover itens antes de pagar. O pagamento é concluído no ambiente seguro do Mercado Pago; os métodos disponíveis são os habilitados pelo Mercado Pago para a conta e o comprador.
 
-As regras de licença, suporte, atualizações, reembolso e compatibilidade estão como textos de orientação. Substitua pelos termos reais da Titans Studio antes de publicar vendas.
-
+As regras de licença, suporte, atualização, reembolso, compatibilidade e requisitos precisam ser substituídas pelos termos reais da TITANS STUDIO antes de publicar vendas.
 
 ## Ativar a IA de suporte e o atendente
 
@@ -131,7 +133,7 @@ O cartão de suporte requer chave válida da API. Confira o preço vigente antes
 
 ## Conta do cliente, painel e produtos privados
 
-- `conta.html`: login por e-mail/Discord e histórico de pedidos reais quando existir integração de pagamento.
+- `conta.html`: login por e-mail/Discord, histórico dos pedidos, retomada de pagamentos pendentes e downloads protegidos depois da aprovação.
 - `admin.html`: painel com funções separadas de dono, editor e suporte; permite cadastrar scripts, registrar versões/changelogs e consultar auditoria. Somente o dono atribui perfis.
 - `supabase/schema.sql`: tabelas, funções por perfil, grants e políticas RLS. Execute o arquivo completo no SQL Editor antes de usar as novas funções.
 - `supabase/email-templates/`: modelos formais e localizados da TITANS STUDIO para confirmação de cadastro e login por link. Os modelos precisam ser colados no painel Supabase; SMTP personalizado é necessário para trocar o remetente “Supabase Auth”.
@@ -139,5 +141,12 @@ O cartão de suporte requer chave válida da API. Confira o preço vigente antes
 - `SETUP-CONTAS.md`: instruções para configurar perfis, changelog, modelos de e-mail, Supabase, Discord e Vercel.
 - `api/public-config.js` e `api/products.js`: configuração pública segura e catálogo publicado. `api/download.js` valida sessão e pedido pago antes de entregar link assinado temporário.
 - Os `.lua`/`.zip` do produto ficam em Storage privado, nunca no repositório público.
-- Com Supabase configurado, o checkout exige uma conta e retoma o carrinho após o login. Os pedidos e pagamentos continuam demonstrativos até conectar um provedor e seu webhook.
+- Com Supabase configurado, o checkout exige uma conta e retoma o carrinho após o login. A integração de teste com Mercado Pago está descrita acima e em `MERCADO-PAGO-TESTE.md`; não marque a venda como ativa antes de testar webhook e download.
 - As DMs da prévia Discord agora usam embed TITANS STUDIO com resumo, código individual, aviso de uso único/expiração e botão de acesso.
+
+## Pós-pagamento, acompanhamento e e-mails
+
+- Depois de criar um pedido no Checkout Pro, o comprador retorna a `pedido.html` com o código do pedido.
+- A página consulta o estado real no banco por meio de uma sessão autenticada e mostra downloads somente quando o status é `paid` ou `fulfilled`.
+- O histórico completo de pedidos fica em `conta.html`.
+- Para ativar os e-mails automáticos de confirmação, siga `CONFIGURAR-EMAIL-PEDIDOS.md` e execute a migration `supabase/migrations/20261202_order_email_delivery.sql`.

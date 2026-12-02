@@ -51,6 +51,7 @@ Os produtos estáticos de demonstração do HTML não podem ser cobrados; a API 
 
 - `POST /api/payment-create`: valida sessão, confere produtos/preços no Supabase, revalida o cupom no servidor, grava pedido pendente e cria a Order no Mercado Pago.
 - `POST /api/coupon-validate`: verifica cupons ativos e calcula uma prévia usando os preços publicados; a API de cobrança faz a validação novamente.
+- `POST /api/payment-resume`: permite que o cliente autenticado retome o checkout de um pedido pendente próprio, após o servidor consultar e conferir a Order correspondente no Mercado Pago.
 - `POST /api/mercadopago-webhook`: valida HMAC da notificação, consulta a Order diretamente no Mercado Pago, compara referência e valor e só então atualiza o pedido local.
 - Retorno do Checkout Pro: direciona para `conta.html`; o texto de retorno não é usado como prova de pagamento. O status do banco é a fonte da verdade.
 - A chave `MERCADOPAGO_WEBHOOK_SECRET` é obrigatória para começar qualquer cobrança, para impedir pedidos sem uma rota de confirmação autenticada.
@@ -64,6 +65,6 @@ Não troque o Access Token de teste por um token de produção ainda. Primeiro f
 3. webhook recebido e assinatura validada;
 4. pedido atualizado para `paid` apenas após confirmação no Mercado Pago;
 5. download liberado somente para os produtos daquele pedido;
-6. pedidos pendentes, cancelados e reembolsados não liberam downloads.
+6. pedidos pendentes, cancelados, reembolsados e parcialmente reembolsados não liberam downloads.
 
 A produção exige credenciais de produção, webhook de produção separado, domínio público definitivo, produtos/preços/arquivos reais e revisão das condições de venda, suporte e reembolso.
