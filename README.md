@@ -150,3 +150,29 @@ O cartão de suporte requer chave válida da API. Confira o preço vigente antes
 - A página consulta o estado real no banco por meio de uma sessão autenticada e mostra downloads somente quando o status é `paid` ou `fulfilled`.
 - O histórico completo de pedidos fica em `conta.html`.
 - Para ativar os e-mails automáticos de confirmação, siga `CONFIGURAR-EMAIL-PEDIDOS.md` e execute a migration `supabase/migrations/20261202_order_email_delivery.sql`.
+
+
+## Correções 2026-12-04 (branch `correcoes-titans`)
+
+Análise da loja em 04/12/2026 e correções aplicadas nesta branch (aguardando revisão em PR):
+
+- **Catálogo:** busca agora ignora acentos e os filtros de categoria são montados a partir das categorias reais vindas do Supabase (antes os botões fixos Gestão/Utilidades não batiam com as categorias do banco). A barra de busca/filtros/ordenação voltou a aparecer (estava escondida pelo CSS do layout).
+- **Produtos de teste escondidos (trava temporária):** os slugs `produto-teste`, `scirpt-da-cidade` e `1-script-de-consecionaria` são filtrados no catálogo, na página do produto e no checkout. Os dados **não** foram apagados. **Correção definitiva:** despublicar esses 3 produtos no painel administrativo (`admin.html`) / Supabase — depois disso a trava pode ser removida do código.
+- **Licença digital = 1 por compra:** não dá mais para aumentar a quantidade no carrinho, no checkout, na página do produto nem no kit.
+- **Carrinho vazio:** o botão "Revisar pedido" fica escondido até haver item.
+- **Versão:** exibição limpa para `1.0.0` (qualquer valor estranho vindo do banco é normalizado na tela; conferir o campo `current_version` dos produtos no painel).
+- **Termos e Privacidade:** criados `termos.html` e `privacidade.html` (rascunhos) e linkados no rodapé, no checkout, na conta e nas páginas de produto. Os textos de licença/suporte/reembolso que eram instruções internas ("Explique...", "Informe...") foram substituídos por resumos com marcadores `[PREENCHER: ...]`.
+- **Textos:** títulos "EM DESTAQUE"/"MAIS RECENTES"/"DÚVIDAS COMUNS" não perdem mais a primeira letra; seção de novidades e galeria sem instruções internas; suporte não promete mais atendimento humano inexistente; aba "Criar conta" com subtítulo próprio.
+
+### Falta o dono decidir/preencher antes de vender (marcado com `[PREENCHER: ...]` no site)
+1. Produtos reais (nome, descrição, preço, imagens, framework, requisitos, licença por produto) e despublicação dos 3 produtos de teste no painel.
+2. Licença: pode ser transferida? Vale para quantos servidores?
+3. Suporte: canal (Discord/WhatsApp/e-mail), horário, prazo de resposta, instalação incluída ou não.
+4. Reembolso: prazo e condições (ex.: 7 dias, arquivo não baixado, defeito comprovado).
+5. Atualizações: gratuitas por quanto tempo? Como o comprador é avisado?
+6. Contato e dados da loja: razão social, CNPJ, endereço, e-mail; encarregado de dados (LGPD); foro (cidade/UF).
+7. Mercado Pago: concluir a homologação e os testes ponta a ponta (fora do escopo desta branch — nenhuma credencial foi alterada).
+
+### Não corrigido via repositório (dados no Supabase, editar no painel administrativo)
+- Nomes/descrições dos produtos de teste ("SCIRPT DA CIDADE", "CONSECIONARIA", descrição aleatória "ASVFGKHASGFLKUJAS" e o requisito "desabilitar windows defender") — vivem no banco, não no GitHub. Corrigir ou despublicar os produtos no painel; o requisito de desabilitar o Windows Defender deve ser removido.
+- Imagens quebradas dos produtos e galeria vazia — cadastrar `image_url` e `gallery_urls` reais no painel.
