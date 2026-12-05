@@ -52,12 +52,13 @@
   const formatMoney=value=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   const labels={pending:'Aguardando pagamento',paid:'Pagamento confirmado',fulfilled:'Entregue',cancelled:'Cancelado',refunded:'Reembolsado',partially_refunded:'Reembolso parcial'};
   const setError=message=>{$('loading').classList.add('hidden');$('error').textContent=message;$('error').classList.remove('hidden')};
+  const erroUsuario=message=>Object.assign(new Error(message),{userMessage:message});
   if(!codePattern.test(code)){$('loading').classList.add('hidden');$('invalidCode').classList.remove('hidden');return}
   $('orderCode').textContent=code;
   $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('copyCode').textContent='CÓDIGO COPIADO ✓'}catch{$('copyCode').textContent=code}};
   try{
     const auth=await window.TitansAuth.ready;
-    if(!auth.configured)throw new Error('A conexão da conta ainda não está configurada.');
+    if(!auth.configured)throw erroUsuario('A conexão da conta ainda não está configurada.');
     const {data:{session}}=await auth.client.auth.getSession();
     $('loading').classList.add('hidden');
     if(!session){$('login').classList.remove('hidden');const link=document.createElement('a');link.className='btn';link.href='/conta.html?pedido='+encodeURIComponent(code)+'&pagamento=retorno';link.textContent='ENTRAR NA MINHA CONTA';$('login').append(document.createElement('br'),document.createElement('br'),link);return}
@@ -66,8 +67,8 @@
       $('refresh').disabled=true;$('refresh').textContent='CONSULTANDO…';
       try{
         const response=await fetch('/api/order-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({orderCode:code})});
-        const data=await response.json();
-        if(!response.ok||!data.ok)throw new Error(data.error||'Não foi possível consultar o pedido.');
+        const data=await response.json().catch(()=>null);
+        if(!response.ok||!data||!data.ok)throw erroUsuario((data&&data.error)||'Não foi possível consultar o pedido agora. Tente atualizar o status em alguns instantes.');
         const order=data.order,status=order.status;
         $('orderStatus').textContent=labels[status]||status;
         $('orderStatus').className='status '+status;
@@ -78,17 +79,17 @@
         const root=$('orderItems');root.replaceChildren();(data.items||[]).forEach(item=>{const row=document.createElement('div');row.className='item';const name=document.createElement('span');name.textContent=Number(item.quantity)+'× '+item.product_name;const amount=document.createElement('strong');amount.textContent=formatMoney(Number(item.unit_price_brl)*Number(item.quantity));row.append(name,amount);root.append(row)});
         const downloads=$('downloadActions');downloads.replaceChildren();
         if(['paid','fulfilled'].includes(status)){
-          for(const item of data.items||[]){if(!item.product_id)continue;const button=document.createElement('button');button.type='button';button.className='btn';button.style.margin='8px 8px 0 0';button.textContent='BAIXAR '+item.product_name;button.onclick=async()=>{button.disabled=true;button.textContent='PREPARANDO DOWNLOAD…';try{const result=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({orderCode:code,productId:item.product_id})});const payload=await result.json();if(!result.ok||!payload.downloadUrl)throw new Error(payload.error||'Não foi possível preparar o download.');location.assign(payload.downloadUrl)}catch(error){button.disabled=false;button.textContent='BAIXAR '+item.product_name;$('statusMessage').textContent=error.message;$('statusMessage').className='message error'}};downloads.append(button)}
+          for(const item of data.items||[]){if(!item.product_id)continue;const button=document.createElement('button');button.type='button';button.className='btn';button.style.margin='8px 8px 0 0';button.textContent='BAIXAR '+item.product_name;button.onclick=async()=>{button.disabled=true;button.textContent='PREPARANDO DOWNLOAD…';try{const result=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({orderCode:code,productId:item.product_id})});const payload=await result.json().catch(()=>null);if(!result.ok||!payload||!payload.downloadUrl)throw erroUsuario((payload&&payload.error)||'Não foi possível preparar o download agora. Tente novamente em alguns instantes.');location.assign(payload.downloadUrl)}catch(error){button.disabled=false;button.textContent='BAIXAR '+item.product_name;$('statusMessage').textContent=error.userMessage||'Não foi possível preparar o download agora. Tente novamente em alguns instantes.';$('statusMessage').className='message error'}};downloads.append(button)}
         }
         if(data.emailStatus==='sent')$('emailMessage').textContent='Também enviamos um e-mail de confirmação com o link seguro para acessar seus downloads.';
         else if(data.emailStatus==='not_configured')$('emailMessage').textContent='O acesso aos arquivos já pode ser feito por esta página e pela sua conta. O envio automático de e-mails será ativado quando o remetente da loja for configurado.';
         else if(data.emailStatus==='retry_pending')$('emailMessage').textContent='O pedido está confirmado. O e-mail automático ainda não foi enviado; seus downloads continuam disponíveis nesta página e na sua conta.';
         else $('emailMessage').textContent='O e-mail de confirmação será enviado assim que a configuração de mensagens estiver ativa.';
-      }catch(error){$('statusMessage').className='message error';$('statusMessage').textContent=error.message}
+      }catch(error){$('statusMessage').className='message error';$('statusMessage').textContent=error.userMessage||'Não foi possível consultar o pedido agora. Tente atualizar o status em alguns instantes.'}
       finally{$('refresh').disabled=false;$('refresh').textContent='ATUALIZAR STATUS'}
     }
     $('refresh').onclick=load;await load();
-  }catch(error){setError(error.message||'Não foi possível abrir o acompanhamento do pedido.');}
+  }catch(error){setError(error.userMessage||'Não foi possível abrir o acompanhamento do pedido agora. Tente novamente em alguns instantes.');}
 })();
 </script>
 </body>
