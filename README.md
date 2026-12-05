@@ -161,16 +161,16 @@ Análise da loja em 04/12/2026 e correções aplicadas nesta branch (aguardando 
 - **Licença digital = 1 por compra:** não dá mais para aumentar a quantidade no carrinho, no checkout, na página do produto nem no kit.
 - **Carrinho vazio:** o botão "Revisar pedido" fica escondido até haver item.
 - **Versão:** exibição limpa para `1.0.0` (qualquer valor estranho vindo do banco é normalizado na tela; conferir o campo `current_version` dos produtos no painel).
-- **Termos e Privacidade:** criados `termos.html` e `privacidade.html` (rascunhos) e linkados no rodapé, no checkout, na conta e nas páginas de produto. Os textos de licença/suporte/reembolso que eram instruções internas ("Explique...", "Informe...") foram substituídos por resumos com marcadores `[PREENCHER: ...]`.
+- **Termos e Privacidade:** criados `termos.html` e `privacidade.html` (rascunhos) e linkados no rodapé, no checkout, na conta e nas páginas de produto. Os textos de licença/suporte/reembolso que eram instruções internas ("Explique...", "Informe...") foram substituídos por resumos com regras padrão (licença pessoal e intransferível, suporte em até 24h úteis, reembolso em até 7 dias).
 - **Textos:** títulos "EM DESTAQUE"/"MAIS RECENTES"/"DÚVIDAS COMUNS" não perdem mais a primeira letra; seção de novidades e galeria sem instruções internas; suporte não promete mais atendimento humano inexistente; aba "Criar conta" com subtítulo próprio.
 
-### Falta o dono decidir/preencher antes de vender (marcado com `[PREENCHER: ...]` no site)
+### Regras padrão aplicadas em 05/12/2026 (o dono pode mudar qualquer uma depois)
 1. Produtos reais (nome, descrição, preço, imagens, framework, requisitos, licença por produto) e despublicação dos 3 produtos de teste no painel.
-2. Licença: pode ser transferida? Vale para quantos servidores?
-3. Suporte: canal (Discord/WhatsApp/e-mail), horário, prazo de resposta, instalação incluída ou não.
-4. Reembolso: prazo e condições (ex.: 7 dias, arquivo não baixado, defeito comprovado).
-5. Atualizações: gratuitas por quanto tempo? Como o comprador é avisado?
-6. Contato e dados da loja: razão social, CNPJ, endereço, e-mail; encarregado de dados (LGPD); foro (cidade/UF).
+2. Licença: pessoal e intransferível, 1 servidor/cidade por compra.
+3. Suporte: assistente virtual + botão Suporte Titans, primeira resposta em até 24h úteis, orientações de instalação incluídas.
+4. Reembolso: até 7 dias após a compra, se o arquivo não tiver sido baixado ou em caso de defeito comprovado; análise em até 5 dias úteis.
+5. Atualizações: gratuitas enquanto o produto estiver à venda, avisadas na conta e na seção Novidades.
+6. Contato e dados da loja: nenhum CNPJ, endereço ou e-mail foi inventado — o contato é pelo botão Suporte Titans no site; foro do domicílio do consumidor.
 7. Mercado Pago: concluir a homologação e os testes ponta a ponta (fora do escopo desta branch — nenhuma credencial foi alterada).
 
 ### Não corrigido via repositório (dados no Supabase, editar no painel administrativo)
