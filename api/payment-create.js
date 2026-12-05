@@ -79,7 +79,7 @@ module.exports = async function handler(req, res) {
   const incoming = Array.isArray(body.items) ? body.items : [];
   const couponCode = String(body.couponCode || '').trim().toUpperCase();
   if (couponCode && !/^[A-Z0-9_-]{3,30}$/.test(couponCode)) return json(res, 400, { error: 'Código de cupom inválido.' });
-  if (!framework || !['ESX', 'QBCore', 'Outro/independente'].includes(framework)) {
+  if (!framework || !['ESX', 'QBCore', 'Outro/independente', 'Não se aplica'].includes(framework)) {
     return json(res, 400, { error: 'Selecione o framework do servidor antes de continuar.' });
   }
   if (!incoming.length || incoming.length > 20) return json(res, 400, { error: 'O carrinho está vazio ou contém itens demais.' });
@@ -168,6 +168,7 @@ module.exports = async function handler(req, res) {
         code,
         status: 'pending',
         currency: 'BRL',
+        framework,
         total_brl: brl(totalCents),
         coupon_code: couponCode || null,
         discount_brl: brl(discountCents),
