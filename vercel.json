@@ -4,5 +4,11 @@
     "api/support.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/payment-resume",
+      "destination": "/api/order-status?action=resume"
+    }
+  ]
 }
